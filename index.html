@@ -151,6 +151,20 @@ main{display:none}.main-on{display:block!important}
   </div>
 </section>
 
+
+<section class="modal-screen hidden" id="startQuestion" role="dialog" aria-modal="true" aria-labelledby="startQuestionTitle">
+  <div class="modal-card">
+    <div class="modal-leaf">🚬</div>
+    <div class="eyebrow">Kendine bir an ayır</div>
+    <h2 id="startQuestionTitle">Canın sigara mı çekti?</h2>
+    <p>İçtiğin her dalı kayda alabilir, istersen isteği erteleyebilirsin.</p>
+    <div class="gate-actions">
+      <button class="btn pink" id="startSmoke">Evet, içeceğim · −₺6</button>
+      <button class="btn soft" id="startDelay">İsteği ertele</button>
+    </div>
+  </div>
+</section>
+
 <section class="modal-screen hidden" id="setupScreen" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
   <div class="modal-card setup-card">
     <div class="modal-leaf">🌿</div><div class="eyebrow" style="text-align:center">Sana özel başlangıç</div>
@@ -496,6 +510,12 @@ main{display:none}.main-on{display:block!important}
   });
   window.addEventListener('appinstalled', () => { $('installBtn').classList.add('hidden'); toast('Uygulama ana ekrana eklendi.'); });
 
+  $('startSmoke').addEventListener('click', () => {
+    $('startQuestion').classList.add('hidden');
+    setTodayCount(Math.min(200, todayCount()+1));
+  });
+  $('startDelay').addEventListener('click', () => $('startQuestion').classList.add('hidden'));
+
   $('cravingBtn').addEventListener('click', showCraving);
   $('chooseMyself').addEventListener('click', leaveCraving);
   $('stopAlarm').addEventListener('click', () => { stopSiren(); $('alarmStatus').textContent = 'Ses durduruldu. Uyarı ekranından çıkmak için diğer düğmeye bas.'; });
@@ -559,6 +579,7 @@ main{display:none}.main-on{display:block!important}
   renderMoneyHud();
   // Başlangıç ortalaması ve günlük kayıtlar localStorage'da tutulur; girişte tekrar sorulmaz.
   showApp();
+  if (Number.isInteger(data.baseline) && data.baseline >= 1) $('startQuestion').classList.remove('hidden');
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
   }

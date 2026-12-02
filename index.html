@@ -129,7 +129,7 @@ main{display:none}.main-on{display:block!important}
     <div class="modal-leaf">🌸</div><div class="eyebrow">Bir an dur, kendine sor</div>
     <h2 id="gateTitle">Canın sigara mı çekti?</h2>
     <p>Karar vermeden önce birkaç saniye kendine zaman tanı. Bu isteği birlikte erteleyebiliriz.</p>
-    <div class="gate-actions"><button class="btn danger" id="gateYes">Evet, canım çekti</button><button class="btn" id="gateNo">Hayır, devam edelim</button></div>
+    <div class="gate-actions"><button class="btn danger" id="gateYes">Evet, canım çekti</button><button class="btn" id="gateNo">Hayır, devam edelim</button><button class="btn pink" id="gateSmoked" style="grid-column:1/-1">Evet, içeceğim · −₺6</button></div>
     <small class="small-note">Burada yargı yok. Sadece sana destek olmak var. 🌿</small>
   </div>
 </section>
@@ -489,13 +489,21 @@ main{display:none}.main-on{display:block!important}
 
   $('gateYes').addEventListener('click', showCraving);
   $('gateNo').addEventListener('click', closeGateAndContinue);
+  $('gateSmoked').addEventListener('click', () => {
+    const current = todayCount();
+    if (current >= 200) { toast('Bugün için 200 dal kayıt sınırına ulaştın.'); return; }
+    setTodayCount(current + 1);
+    $('entryGate').classList.add('hidden');
+    showApp();
+    toast('1 dal içildi olarak kaydedildi. Bakiyeden ₺6 düşüldü.');
+  });
   $('cravingBtn').addEventListener('click', showCraving);
   $('chooseMyself').addEventListener('click', leaveCraving);
   $('stopAlarm').addEventListener('click', () => { stopSiren(); $('alarmStatus').textContent = 'Ses durduruldu. Uyarı ekranından çıkmak için diğer düğmeye bas.'; });
   $('finishSetup').addEventListener('click', () => {
     const value = Number($('setupBaseline').value);
     if (!Number.isInteger(value) || value < 1 || value > 200) { toast('Günde 1–200 arasında dal sayısı gir.'); return; }
-    data.baseline = value; data.moneyBalance = 0; data.lastAccrualAt = Date.now(); save();
+    data.baseline = value; data.moneyBalance = Number(data.moneyBalance) || 0; data.lastAccrualAt = Date.now(); save();
     $('setupScreen').classList.add('hidden'); showApp(); toast('Başlangıç ayarların kaydedildi.');
   });
   $('saveToday').addEventListener('click', () => setTodayCount(Number($('todayCount').value)));

@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Bir Dal Daha Az - Sigara Bırakma Desteği",
+  "short_name": "Bir Dal Daha Az",
+  "description": "Sigara isteğini ertele, alışkanlığını takip et ve tasarrufunu gör.",
+  "lang": "tr-TR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eff5ed",
+  "theme_color": "#dcebdd",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

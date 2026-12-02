@@ -122,6 +122,13 @@ main{display:none}.main-on{display:block!important}
         <div class="compare-grid" id="comparisons"></div>
       </section>
 
+      <section class="card s12" id="dailyReportCard">
+ <div class="section-head"><h3>Gün sonu raporu</h3><button class="btn outline small" id="notifyEnable">23:59 bildirimi aç</button></div>
+ <p class="sub">Günlük hedefe göre dal farkını, maddi sonucu, sağlık ve motivasyon değerlendirmesini gösterir.</p>
+ <div class="notice green" id="dailyReportText">Raporu görüntülemek için dokun.</div>
+ <button class="btn soft small" id="showDailyReport" style="margin-top:10px">Bugünün raporunu göster</button>
+</section>
+
       <section class="card s12">
         <div class="section-head"><h3>Kişisel ayarların</h3><span class="pill">Yalnızca bu cihazda</span></div>
         <div class="row">
@@ -439,6 +446,18 @@ main{display:none}.main-on{display:block!important}
       return `<div class="compare"><span>${icon}</span><b>${fmt(n)} adet</b><small>${name} · örnek fiyat ${money(price)}</small></div>`;
     }).join('');
   }
+  function planTargetForToday(){
+    if(data.plan?.mode==='gradual'){const start=new Date(`${data.plan.startDate}T12:00:00`);const days=Math.max(0,Math.floor((new Date(`${todayKey()}T12:00:00`)-start)/86400000));return Math.max(0,Number(data.plan.baseline||data.baseline)-Math.floor(days/7)*Number(data.plan.weeklyReduction||1));}
+    return data.plan?.mode==='quit'?0:Number(data.baseline||0);
+  }
+  function dailyReportText(){
+    const count=todayCount(),target=Math.max(0,planTargetForToday()),diff=target-count,cash=diff*CIGARETTE_COST;
+    const health=count===0?'Bugün sigara tüketmedin; duman maruziyetin olmadı. Her sigarasız gün sağlık açısından değerlidir.':count<Number(data.baseline)?`Başlangıç ortalamana göre ${Number(data.baseline)-count} dal az içtin. Daha az duman maruziyeti olumlu bir adımdır; sağlık riskleri zamanla ve bırakmayla azalır.`:count>Number(data.baseline)?'Bugün başlangıç ortalamanın üzerinde içtin. Bu tek gün tüm ilerlemeni silmez; azaltmayı ve bırakmayı sürdürmek önemlidir.':'Bugün başlangıç ortalaman kadar içtin. Yarın bir dal azaltmayı deneyebilirsin.';
+    const morale=diff>0?`Planından ${diff} dal az içtin. Başarını fark et ve küçük adımını sürdür.`:diff<0?`Planından ${Math.abs(diff)} dal fazla içtin. Kendini suçlama; tetikleyicini belirle ve yarın yeniden dene.`:'Bugün planındaki hedefe ulaştın. İstikrar büyük değişimin parçasıdır.';
+    return `GÜN SONU RAPORU · ${new Date().toLocaleDateString('tr-TR')}\nİçilen: ${count} dal | Plan: ${target} dal\n${diff>=0?diff+' dal az':Math.abs(diff)+' dal fazla'}\nMaddi: ${cash>=0?'+':'−'}${money(Math.abs(cash))} (hedefe göre)\n\nManevi: ${morale}\n\nSağlık: ${health}\n\nYarın: hedefini küçük ve uygulanabilir tut.`;
+  }
+  function showDailyReport(notify=false){const report=dailyReportText();$('dailyReportText').textContent=report;if(notify&&'Notification'in window&&Notification.permission==='granted')new Notification('Bir Dal Daha Az · Gün sonu',{body:report.replace(/\\n/g,' ').slice(0,240),icon:'./icon.svg'});}
+  function scheduleDailyReport(){const now=new Date(),next=new Date();next.setHours(23,59,0,0);if(next<=now)next.setDate(next.getDate()+1);window.setTimeout(()=>{showDailyReport(true);scheduleDailyReport();},next.getTime()-now.getTime());}
   function render() {
     const count = todayCount();
     $('todayDate').textContent = new Date().toLocaleDateString('tr-TR', { weekday:'short', day:'numeric', month:'short' });
@@ -525,6 +544,8 @@ main{display:none}.main-on{display:block!important}
     data.baseline = value; data.moneyBalance = Number(data.moneyBalance) || 0; data.lastAccrualAt = Date.now(); save();
     $('setupScreen').classList.add('hidden'); showApp(); toast('Başlangıç ayarların kaydedildi.');
   });
+  $('notifyEnable').addEventListener('click',async()=>{if(!('Notification'in window)){toast('Tarayıcın bildirim desteklemiyor.');return;}const p=await Notification.requestPermission();toast(p==='granted'?'Bildirim izni verildi. Uygulama açıkken 23:59 bildirimi gelir.':'Bildirim izni verilmedi.');});
+  $('showDailyReport').addEventListener('click',()=>showDailyReport(false));
   $('saveToday').addEventListener('click', () => setTodayCount(Number($('todayCount').value)));
   $('smokedOne').addEventListener('click', () => setTodayCount(Math.min(200, todayCount()+1)));
   $('saveBaseline').addEventListener('click', () => {
@@ -579,6 +600,7 @@ main{display:none}.main-on{display:block!important}
   renderMoneyHud();
   // Başlangıç ortalaması ve günlük kayıtlar localStorage'da tutulur; girişte tekrar sorulmaz.
   showApp();
+  scheduleDailyReport();
   if (Number.isInteger(data.baseline) && data.baseline >= 1) $('startQuestion').classList.remove('hidden');
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

@@ -548,6 +548,7 @@ main{display:none}.main-on{display:block!important}
     if (moneyInterval) clearInterval(moneyInterval);
     localStorage.removeItem(KEY); data = structuredClone(defaults);
     $('dashboard').classList.remove('main-on');
+    showApp();
     toast('Kayıtların sıfırlandı. Başlangıç ayarını yeniden yapabilirsin.');
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && data.baseline !== null) { syncBalance(); save(); } });

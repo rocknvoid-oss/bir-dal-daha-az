@@ -43,6 +43,8 @@ main{display:none}.main-on{display:block!important}
 @media(max-width:760px){.app{padding:13px 12px 38px}.topbar{margin-bottom:15px}.hero{grid-template-columns:1fr;padding:23px;gap:15px}.hero-side{max-width:100%}.s8,.s7,.s6,.s5,.s4{grid-column:span 12}.hero:after{right:8%;font-size:95px}.card{padding:17px}.cash-hud{min-width:130px}.cash-value{font-size:17px}}
 @media(max-width:430px){.brand-mark{width:41px;height:41px}.brand h1{font-size:17px}.brand-eyebrow{font-size:8px}.cash-hud{padding:7px 9px;min-width:122px}.cash-value{font-size:15px}.cash-rate{font-size:8px}.metrics{grid-template-columns:1fr 1fr}.metric:last-child{grid-column:span 2}.compare-grid{grid-template-columns:1fr 1fr}.compare-grid .compare:last-child{grid-column:span 2}.gate-actions,.craving-actions{grid-template-columns:1fr}.modal-card{padding:24px 19px}.craving-card{padding:22px 16px}.plan-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+.plan-streak-card{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px;border-radius:22px;background:linear-gradient(120deg,#e8e7d8,#f2f0e4);border:1px solid #d9d8c5}.plan-streak-number{font-size:clamp(30px,7vw,44px);font-weight:950;letter-spacing:-.06em;color:var(--green-dark);line-height:1.05}.plan-streak-caption{font-size:12px;color:var(--muted);margin-top:5px}.plan-streak-icon{font-size:42px;filter:grayscale(.2)}
 </style>
 </head>
 <body>
@@ -120,6 +122,13 @@ main{display:none}.main-on{display:block!important}
         <div class="section-head"><h3>Biriktirdiğin parayla neler yapabilirsin?</h3><button class="btn outline small" id="editPrices">Fiyatları düzenle</button></div>
         <p class="sub">Haftalık potansiyel tasarrufun, seçtiğin ürünlerin fiyatına bölünür. Fiyatlar örnektir.</p>
         <div class="compare-grid" id="comparisons"></div>
+      </section>
+
+
+      <section class="card s12" id="planStreakCard">
+        <div class="section-head"><h3>Planına sadakat serin</h3><span class="pill">Her gün yeniden</span></div>
+        <div class="plan-streak-card"><div><div class="plan-streak-number" id="planStreakNumber">0 günlük seri</div><div class="plan-streak-caption" id="planStreakCaption">Planına uygun geçen günleri burada biriktireceğiz.</div></div><div class="plan-streak-icon" aria-hidden="true">🔥</div></div>
+        <p class="sub" style="margin:12px 0 0">Bir gün hedefini aşsan bile seri sıfırlanabilir; bu başarısız olduğun anlamına gelmez. Ertesi gün yeniden başlayabilirsin.</p>
       </section>
 
       <section class="card s12" id="dailyReportCard">
@@ -370,11 +379,29 @@ main{display:none}.main-on{display:block!important}
     $('cashRate').textContent = `+${fmt(rateInKurus())} kr/sn`;
     $('cashRate').title = 'Günlük ortalama tüketimine göre hesaplanan tahmini tasarruf hızı';
   }
-  function streak() {
-    let total = 0;
-    for (const key of dayKeys(365).reverse()) {
-      if (countFor(key) === 0 && data.logs[key]) total++;
-      else break;
+  function planTargetForDateKey(key){
+    const baseline=Math.max(0,Number(data.baseline)||0),p=data.plan;
+    if(!p)return baseline;
+    if(p.mode==='gradual'&&p.startDate){
+      const start=new Date(p.startDate+'T12:00:00'),day=new Date(key+'T12:00:00');
+      const elapsed=Math.max(0,Math.floor((day-start)/86400000));
+      return Math.max(0,Number(p.baseline||baseline)-Math.floor(elapsed/7)*Number(p.weeklyReduction||1));
+    }
+    if(p.mode==='quit'&&p.quitDate&&key>=p.quitDate)return 0;
+    return baseline;
+  }
+  function planAdherenceStreak(){
+    let cursor=new Date();cursor.setHours(12,0,0,0);
+    let key=todayKey();
+    // Bugün henüz kayıt girilmediyse, devam eden seri dün üzerinden hesaplanır.
+    if(!data.logs[key])cursor.setDate(cursor.getDate()-1);
+    let total=0;
+    for(let i=0;i<3650;i++){
+      const k=cursor.getFullYear()+'-'+String(cursor.getMonth()+1).padStart(2,'0')+'-'+String(cursor.getDate()).padStart(2,'0');
+      const entry=data.logs[k];
+      if(!entry)break;
+      if(Number(entry.count)>planTargetForDateKey(k))break;
+      total++;cursor.setDate(cursor.getDate()-1);
     }
     return total;
   }
@@ -465,6 +492,9 @@ main{display:none}.main-on{display:block!important}
     $('todayCost').textContent = money(count * CIGARETTE_COST);
     $('todayMetric').textContent = count;
     $('streak').textContent = streak();
+    const planSeries=planAdherenceStreak();
+    $('planStreakNumber').textContent = `${planSeries} günlük seri`;
+    $('planStreakCaption').textContent = planSeries ? `Son ${planSeries} kayıtlı gün boyunca günlük planını aşmadın. Devam!` : 'Planına uygun ilk gününü kaydet; serin burada başlayacak.';
     $('baseline').value = data.baseline;
     $('weeklyPotential').textContent = money((Number(data.baseline)||0) * CIGARETTE_COST * 7);
     let message = 'Bugün için küçük bir hedef belirle. Her adım sayılır.';
